@@ -59,8 +59,3 @@ module "vm" {
 
   ssh_public_key = local.ssh_public_key
 }
-
-moved {
-  from = proxmox_virtual_environment_vm.k3s_01
-  to   = module.vm["k3s-01"].proxmox_virtual_environment_vm.this
-}
