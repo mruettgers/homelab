@@ -10,6 +10,9 @@ resource "proxmox_virtual_environment_vm" "this" {
   }
   stop_on_destroy = true
 
+  # Headless
+  tablet_device = false
+
   operating_system {
     type = "l26"
   }
