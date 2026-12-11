@@ -19,7 +19,10 @@ locals {
   }
 
   vms = {
-    "k3s-01" = { vm_id = 150, ip = "10.4.52.50", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "k3s-01"   = { vm_id = 150, ip = "10.4.52.50", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "k3s-02"   = { vm_id = 151, ip = "10.4.52.51", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "k3s-03"   = { vm_id = 152, ip = "10.4.52.52", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "vault-01" = { vm_id = 141, ip = "10.4.52.41", cores = 1, memory = 1024, disk_size = 10, tags = ["vault"] }
   }
 }
 
