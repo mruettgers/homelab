@@ -7,6 +7,20 @@ locals {
 
   # 1Password: Homelab SSH Key (Admin)
   ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKZBF6WS8FE2CFJB+OgzbZ25pKGNboVLl7T4HUwVeNVR homelab-admin"
+
+  vm_datastore = "ssd-lab"
+
+  network = {
+    vlan_id = 52
+    prefix  = 22
+    gateway = "10.4.55.254"
+    dns     = ["10.4.55.254"]
+    domain  = "homelab.home"
+  }
+
+  vms = {
+    "k3s-01" = { vm_id = 150, ip = "10.4.52.50", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+  }
 }
 
 resource "proxmox_download_file" "debian_13" {
@@ -21,69 +35,32 @@ resource "proxmox_download_file" "debian_13" {
   checksum_algorithm = "sha512"
 }
 
-resource "proxmox_virtual_environment_vm" "k3s_01" {
-  name      = "k3s-01"
+module "vm" {
+  source   = "../../modules/vm"
+  for_each = local.vms
+
+  name      = each.key
+  vm_id     = each.value.vm_id
   node_name = local.node_name
-  vm_id     = 150
-  tags      = ["k3s", "lab", "terraform"]
+  tags      = concat(["lab", "terraform"], each.value.tags)
 
-  # No guest agent in the image yet
-  agent {
-    enabled = false
-  }
-  stop_on_destroy = true
+  cores     = each.value.cores
+  memory    = each.value.memory
+  disk_size = each.value.disk_size
 
-  operating_system {
-    type = "l26"
-  }
+  datastore_id = local.vm_datastore
+  image_id     = proxmox_download_file.debian_13.id
 
-  cpu {
-    cores = 2
-    type  = "x86-64-v2-AES"
-  }
+  vlan_id      = local.network.vlan_id
+  ipv4_address = "${each.value.ip}/${local.network.prefix}"
+  ipv4_gateway = local.network.gateway
+  dns_servers  = local.network.dns
+  dns_domain   = local.network.domain
 
-  memory {
-    dedicated = 4096
-  }
+  ssh_public_key = local.ssh_public_key
+}
 
-  scsi_hardware = "virtio-scsi-single"
-
-  disk {
-    datastore_id = "ssd-lab"
-    import_from  = proxmox_download_file.debian_13.id
-    interface    = "scsi0"
-    size         = 30
-    discard      = "on"
-    ssd          = true
-    iothread     = true
-  }
-
-  network_device {
-    bridge  = "vmbr0"
-    vlan_id = 52
-  }
-
-  # Debian cloud images log to ttyS0
-  serial_device {}
-
-  initialization {
-    datastore_id = "ssd-lab"
-
-    ip_config {
-      ipv4 {
-        address = "10.4.52.50/22"
-        gateway = "10.4.55.254"
-      }
-    }
-
-    dns {
-      domain  = "homelab.home"
-      servers = ["10.4.55.254"]
-    }
-
-    user_account {
-      username = "debian"
-      keys     = [local.ssh_public_key]
-    }
-  }
+moved {
+  from = proxmox_virtual_environment_vm.k3s_01
+  to   = module.vm["k3s-01"].proxmox_virtual_environment_vm.this
 }
