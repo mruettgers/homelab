@@ -10,7 +10,7 @@ default:
 tf-fmt:
     terraform fmt -recursive terraform
 
-# Fail on unformatted code (CI)
+# Fail on unformatted code
 tf-fmt-check:
     terraform fmt -recursive -check -diff terraform
 
@@ -20,14 +20,12 @@ tf-init env="lab":
 tf-validate env="lab":
     terraform -chdir={{envs}}/{{env}} validate
 
-# Write a saved plan to <env>/tfplan
 tf-plan env="lab": tf-fmt-check (tf-validate env)
-    terraform -chdir={{envs}}/{{env}} plan -out=tfplan
+    terraform -chdir={{envs}}/{{env}} plan
 
-# Apply exactly the saved plan, then remove it
-tf-apply env="lab":
-    terraform -chdir={{envs}}/{{env}} apply tfplan
-    rm {{envs}}/{{env}}/tfplan
+# Shows the plan and asks for confirmation before applying
+tf-apply env="lab": tf-fmt-check (tf-validate env)
+    terraform -chdir={{envs}}/{{env}} apply
 
 # Record provider hashes for all platforms, after adding or upgrading providers
 tf-providers-lock:
