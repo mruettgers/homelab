@@ -4,3 +4,6 @@
 crash.log
 *.auto.tfvars
 .envrc.local
+
+# Saved plans can contain secrets
+tfplan
