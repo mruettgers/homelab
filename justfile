@@ -37,3 +37,22 @@ tf-providers-lock:
       echo "== $env"; \
       terraform -chdir="$env" providers lock {{platforms}}; \
     done
+
+# Install collections from requirements.yml (ansible-lint has its own venv and needs them too)
+ans-deps:
+    cd ansible && ansible-galaxy collection install -r requirements.yml -p collections
+
+ans-ping env="lab":
+    cd ansible && ansible all -i inventories/{{env}} -m ping
+
+# Extra args are passed through, e.g. just ans-site lab --check --diff --limit k3s-01
+ans-site env="lab" *args:
+    cd ansible && ansible-playbook -i inventories/{{env}} site.yml {{args}}
+
+# Run a single playbook from playbooks/, e.g. just ans-play base lab --check
+ans-play playbook env="lab" *args:
+    cd ansible && ansible-playbook -i inventories/{{env}} playbooks/{{playbook}}.yml {{args}}
+
+# Lint needs no hosts: allow the missing default inventory
+ans-lint:
+    cd ansible && ANSIBLE_INVENTORY_UNPARSED_FAILED=false ansible-lint
