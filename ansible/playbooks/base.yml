@@ -1,0 +1,6 @@
+---
+- name: Baseline for all hosts
+  hosts: all
+  become: true
+  roles:
+    - base

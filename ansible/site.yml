@@ -1,0 +1,4 @@
+---
+# Everything for one environment: just ans-site <env>
+- name: Base
+  ansible.builtin.import_playbook: playbooks/base.yml

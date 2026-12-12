@@ -1,0 +1,5 @@
+---
+# Root and the name-constrained Homelab CA (ADR 0001), files in roles/base/files/
+base_ca_certs:
+  - ruettgers-ca.crt
+  - homelab-ca.crt

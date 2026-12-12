@@ -1,0 +1,15 @@
+---
+base_timezone: Europe/Berlin
+
+base_packages:
+  - ca-certificates
+  - chrony
+  - curl
+  - htop
+  - jq
+  - qemu-guest-agent
+  - vim
+
+# Files in files/, installed into the system trust store. Set per environment
+# in inventories/<env>/group_vars.
+base_ca_certs: []
