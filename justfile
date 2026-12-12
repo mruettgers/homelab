@@ -27,6 +27,10 @@ tf-plan env="lab": tf-fmt-check (tf-validate env)
 tf-apply env="lab": tf-fmt-check (tf-validate env)
     terraform -chdir={{envs}}/{{env}} apply
 
+# Show all outputs, or one by name: just tf-output lab vms
+tf-output env="lab" name="":
+    terraform -chdir={{envs}}/{{env}} output {{name}}
+
 # Record provider hashes for all platforms, after adding or upgrading providers
 tf-providers-lock:
     for env in {{envs}}/*/; do \
