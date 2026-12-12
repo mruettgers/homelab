@@ -7,7 +7,7 @@ locals {
 }
 
 resource "local_file" "ansible_inventory" {
-  filename        = "${path.module}/../../../ansible/inventory/lab.yaml"
+  filename        = "${path.module}/../../../ansible/inventories/lab/hosts.yaml"
   file_permission = "0644"
 
   content = templatefile("${path.module}/inventory.yaml.tftpl", {
