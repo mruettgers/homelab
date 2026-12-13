@@ -2,3 +2,6 @@
 # Everything for one environment: just ans-site <env>
 - name: Base
   ansible.builtin.import_playbook: playbooks/base.yml
+
+- name: K3s
+  ansible.builtin.import_playbook: playbooks/k3s.yml

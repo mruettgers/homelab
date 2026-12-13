@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: mruettgers
+  description: k3s HA servers with embedded etcd, hardened along the k3s CIS guide
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

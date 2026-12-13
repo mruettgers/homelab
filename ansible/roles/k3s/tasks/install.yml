@@ -1,0 +1,30 @@
+---
+- name: Download k3s binary
+  ansible.builtin.get_url:
+    url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s"
+    checksum: "{{ k3s_binary_checksum }}"
+    dest: /usr/local/bin/k3s
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart k3s
+
+- name: Download install script of the same version
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version }}/install.sh"
+    checksum: "{{ k3s_install_script_checksum }}"
+    dest: /usr/local/share/k3s-install.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+# Only creates the systemd unit and helper scripts; binary and config come from this role
+- name: Run install script
+  ansible.builtin.command: /usr/local/share/k3s-install.sh
+  args:
+    creates: /etc/systemd/system/k3s.service
+  environment:
+    INSTALL_K3S_SKIP_DOWNLOAD: "true"
+    INSTALL_K3S_SKIP_ENABLE: "true"
+    INSTALL_K3S_SKIP_START: "true"
+    INSTALL_K3S_EXEC: server

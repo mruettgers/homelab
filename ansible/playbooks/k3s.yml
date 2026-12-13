@@ -1,0 +1,8 @@
+---
+# One server at a time: the first one initialises etcd, the others join
+- name: K3s servers
+  hosts: k3s_servers
+  become: true
+  serial: 1
+  roles:
+    - k3s

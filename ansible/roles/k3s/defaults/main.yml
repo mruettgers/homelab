@@ -1,0 +1,23 @@
+---
+# Pin one minor below stable. This role owns the version: to upgrade, bump version and
+# both checksums, then `just ans-play k3s lab` restarts one server at a time.
+# Don't add the system-upgrade-controller as well, the next run would downgrade again.
+k3s_version: v1.36.7+k3s1
+k3s_binary_checksum: sha256:4fb5ac92de0e3a374e84120d2b4b593aa70e2b48a15a5f75fe5b609bf056122f
+k3s_install_script_checksum: sha256:46177d4c99440b4c0311b67233823a8e8a2fc09693f6c89af1a7161e152fbfad
+
+# Set per environment (group_vars), never in the repo as plain text
+k3s_token: ""
+
+# Name for clients and the API cert (DNS round robin over all servers)
+k3s_api_hostname: k3s.homelab.home
+# Join via the first server directly: round robin could return the joining node itself
+k3s_join_url: "https://{{ hostvars[groups['k3s_servers'][0]]['ansible_host'] }}:6443"
+
+k3s_etcd_snapshot_cron: "0 */6 * * *"
+k3s_etcd_snapshot_retention: 10
+
+# Namespaces exempt from Pod Security (not even audited). Keep this to k3s itself;
+# other privileged namespaces get a visible label instead (enforce=privileged)
+k3s_psa_exempt_namespaces:
+  - kube-system

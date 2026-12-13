@@ -1,0 +1,34 @@
+# {{ ansible_managed }}
+{% if inventory_hostname == groups['k3s_servers'][0] %}
+cluster-init: true
+{% else %}
+server: {{ k3s_join_url }}
+{% endif %}
+token-file: /etc/rancher/k3s/token
+node-name: {{ inventory_hostname }}
+tls-san:
+  - {{ k3s_api_hostname }}
+write-kubeconfig-mode: "0600"
+
+# Encrypted pod traffic between nodes
+flannel-backend: wireguard-native
+
+etcd-snapshot-schedule-cron: "{{ k3s_etcd_snapshot_cron }}"
+etcd-snapshot-retention: {{ k3s_etcd_snapshot_retention }}
+
+# CIS hardening, see docs.k3s.io/security/hardening-guide
+protect-kernel-defaults: true
+secrets-encryption: true
+kube-apiserver-arg:
+  - admission-control-config-file=/var/lib/rancher/k3s/server/psa.yaml
+  - audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log
+  - audit-policy-file=/var/lib/rancher/k3s/server/audit.yaml
+  - audit-log-maxage=30
+  - audit-log-maxbackup=10
+  - audit-log-maxsize=100
+  - service-account-extend-token-expiration=false
+kube-controller-manager-arg:
+  - terminated-pod-gc-threshold=100
+kubelet-arg:
+  - streaming-connection-idle-timeout=5m
+  - tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305

@@ -1,0 +1,13 @@
+---
+# Required by protect-kernel-defaults, otherwise the kubelet refuses to start
+- name: Set kernel parameters for the kubelet
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-kubelet.conf
+    reload: true
+  loop:
+    - { name: vm.panic_on_oom, value: "0" }
+    - { name: vm.overcommit_memory, value: "1" }
+    - { name: kernel.panic, value: "10" }
+    - { name: kernel.panic_on_oops, value: "1" }

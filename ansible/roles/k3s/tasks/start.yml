@@ -1,0 +1,23 @@
+---
+# Restart this server now, not at the end of the batch: the Ready check below must see
+# the restarted node, otherwise the next server restarts while this one is still down
+# and etcd loses quorum
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    state: started
+
+# The play runs with serial: 1, so the next server only joins once this one is Ready
+- name: Wait until the node is Ready
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl get node {{ inventory_hostname }}
+    -o 'jsonpath={.status.conditions[?(@.type=="Ready")].status}'
+  register: k3s_node_ready
+  until: k3s_node_ready.stdout == "True"
+  retries: 30
+  delay: 10
+  changed_when: false

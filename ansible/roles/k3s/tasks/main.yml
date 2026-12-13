@@ -1,0 +1,18 @@
+---
+- name: Check the token is set
+  ansible.builtin.assert:
+    that: k3s_token | length >= 32
+    fail_msg: k3s_token is missing or too short (set it in group_vars from 1Password)
+  no_log: true
+
+- name: Prerequisites
+  ansible.builtin.import_tasks: prereqs.yml
+
+- name: Install
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure
+  ansible.builtin.import_tasks: config.yml
+
+- name: Start and wait for the node
+  ansible.builtin.import_tasks: start.yml

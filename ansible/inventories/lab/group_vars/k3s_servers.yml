@@ -1,0 +1,3 @@
+---
+# Read on the control node via the op CLI (account from OP_ACCOUNT)
+k3s_token: "{{ lookup('community.general.onepassword', 'Homelab k3s token', field='password', vault='Homelab') }}"
