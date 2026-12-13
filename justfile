@@ -53,6 +53,10 @@ ans-site env="lab" *args:
 ans-play playbook env="lab" *args:
     cd ansible && ansible-playbook -i inventories/{{env}} playbooks/{{playbook}}.yml {{args}}
 
+# Read-only checks, e.g. just ans-verify lab --tags psa
+ans-verify env="lab" *args:
+    cd ansible && ansible-playbook -i inventories/{{env}} playbooks/verify.yml {{args}}
+
 # Lint needs no hosts: allow the missing default inventory
 ans-lint:
     cd ansible && ANSIBLE_INVENTORY_UNPARSED_FAILED=false ansible-lint

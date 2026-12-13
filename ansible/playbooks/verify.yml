@@ -1,0 +1,239 @@
+---
+# Read-only checks of actual behaviour, safe to run any time
+- name: Verify host baseline
+  hosts: all
+  become: true
+  gather_facts: false
+  check_mode: false
+  tasks:
+    - name: Read effective sshd config
+      ansible.builtin.command: sshd -T
+      register: verify_sshd
+      changed_when: false
+      tags: [ssh]
+
+    - name: Check sshd settings
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in verify_sshd.stdout_lines"
+          - "'passwordauthentication no' in verify_sshd.stdout_lines"
+          - "'kbdinteractiveauthentication no' in verify_sshd.stdout_lines"
+          - "'allowgroups ' ~ ssh_allow_groups in verify_sshd.stdout_lines"
+        quiet: true
+      tags: [ssh]
+
+    # Asks the server which methods it offers, without trying any
+    - name: Probe offered SSH auth methods
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -o
+          - BatchMode=yes
+          - -o
+          - PreferredAuthentications=none
+          - -o
+          - StrictHostKeyChecking=yes
+          - -o
+          - ConnectTimeout=5
+          - "verify@{{ ansible_host }}"
+          - "true"
+      delegate_to: localhost
+      become: false
+      register: verify_ssh_probe
+      changed_when: false
+      failed_when: false
+      tags: [ssh]
+
+    - name: Check only public key auth is offered
+      ansible.builtin.assert:
+        that: "'Permission denied (publickey)' in verify_ssh_probe.stderr"
+        fail_msg: "{{ verify_ssh_probe.stderr }}"
+        quiet: true
+      tags: [ssh]
+
+    - name: Read auditd status
+      ansible.builtin.command: auditctl -s
+      register: verify_audit_status
+      changed_when: false
+      tags: [audit]
+
+    - name: Read loaded audit rules
+      ansible.builtin.command: auditctl -l
+      register: verify_audit_rules
+      changed_when: false
+      tags: [audit]
+
+    - name: Compare loaded rules with rules.d
+      ansible.builtin.command: augenrules --check
+      register: verify_augenrules
+      changed_when: false
+      tags: [audit]
+
+    - name: Check auditd
+      ansible.builtin.assert:
+        that:
+          - "'enabled 1' in verify_audit_status.stdout_lines"
+          - verify_audit_rules.stdout_lines | select('match', '^-[aw] ') | list | length > 0
+          - (verify_augenrules.stdout ~ verify_augenrules.stderr) is search('No change')
+        quiet: true
+      tags: [audit]
+
+    - name: Read unattended-upgrades setting
+      ansible.builtin.command: apt-config dump APT::Periodic::Unattended-Upgrade
+      register: verify_unattended
+      changed_when: false
+      tags: [updates]
+
+    - name: Check unattended-upgrades is on
+      ansible.builtin.assert:
+        that: "'APT::Periodic::Unattended-Upgrade \"1\";' in verify_unattended.stdout_lines"
+        quiet: true
+      tags: [updates]
+
+    - name: Read IP forwarding
+      ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+      register: verify_ip_forward
+      changed_when: false
+      tags: [sysctl]
+
+    # Only k3s nodes route pod traffic
+    - name: Check IP forwarding
+      ansible.builtin.assert:
+        that: verify_ip_forward.stdout == ('1' if 'k3s_servers' in group_names else '0')
+        quiet: true
+      tags: [sysctl]
+
+- name: Verify k3s cluster
+  hosts: k3s_servers
+  become: true
+  gather_facts: false
+  check_mode: false
+  tasks:
+    - name: Read node status
+      ansible.builtin.command: >-
+        k3s kubectl get nodes
+        -o 'jsonpath={range .items[*]}{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+      register: verify_nodes
+      changed_when: false
+      run_once: true
+      tags: [k3s]
+
+    - name: Check all nodes are Ready
+      ansible.builtin.assert:
+        that:
+          - verify_nodes.stdout_lines | length == groups['k3s_servers'] | length
+          - verify_nodes.stdout_lines | reject('search', '=True$') | list | length == 0
+        fail_msg: "{{ verify_nodes.stdout_lines }}"
+        quiet: true
+      run_once: true
+      tags: [k3s]
+
+    - name: Read API server readiness
+      ansible.builtin.command: k3s kubectl get --raw /readyz?verbose
+      register: verify_readyz
+      changed_when: false
+      tags: [k3s]
+
+    - name: Check etcd is healthy
+      ansible.builtin.assert:
+        that: "'[+]etcd ok' in verify_readyz.stdout_lines"
+        quiet: true
+      tags: [k3s]
+
+    - name: Read secrets encryption status
+      ansible.builtin.command: k3s secrets-encrypt status
+      register: verify_encryption
+      changed_when: false
+      run_once: true
+      tags: [k3s]
+
+    - name: Check secrets encryption
+      ansible.builtin.assert:
+        that:
+          - verify_encryption.stdout is search('Encryption Status:\s+Enabled')
+          - verify_encryption.stdout is search('All hashes match')
+        fail_msg: "{{ verify_encryption.stdout_lines }}"
+        quiet: true
+      run_once: true
+      tags: [k3s]
+
+    - name: List etcd snapshots
+      ansible.builtin.command: k3s etcd-snapshot list
+      register: verify_snapshots
+      changed_when: false
+      run_once: true
+      tags: [k3s]
+
+    - name: Check at least one snapshot exists
+      ansible.builtin.assert:
+        that: verify_snapshots.stdout_lines | length > 1
+        quiet: true
+      run_once: true
+      tags: [k3s]
+
+    # Server-side dry run passes admission, nothing is created
+    - name: Try a privileged pod
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - run
+          - psa-verify
+          - --namespace=default
+          - --image=busybox
+          - --restart=Never
+          - --dry-run=server
+          - '--overrides={"spec":{"containers":[{"name":"psa-verify","image":"busybox","securityContext":{"privileged":true}}]}}'
+      register: verify_psa
+      changed_when: false
+      failed_when: false
+      run_once: true
+      tags: [psa]
+
+    - name: Check PSA rejects it
+      ansible.builtin.assert:
+        that:
+          - verify_psa.rc != 0
+          - "'violates PodSecurity' in verify_psa.stderr"
+        fail_msg: "{{ verify_psa.stdout ~ verify_psa.stderr }}"
+        quiet: true
+      run_once: true
+      tags: [psa]
+
+    - name: Read API audit log
+      ansible.builtin.stat:
+        path: /var/lib/rancher/k3s/server/logs/audit.log
+      register: verify_api_audit
+      tags: [k3s]
+
+    - name: Check API audit log is written
+      ansible.builtin.assert:
+        that:
+          - verify_api_audit.stat.exists
+          - verify_api_audit.stat.size > 0
+        quiet: true
+      tags: [k3s]
+
+    - name: Read WireGuard interface
+      ansible.builtin.command: ip -d link show flannel-wg
+      register: verify_wg_link
+      changed_when: false
+      tags: [wireguard]
+
+    - name: Read published WireGuard keys
+      ansible.builtin.command: >-
+        k3s kubectl get nodes
+        -o 'jsonpath={range .items[*]}{.metadata.annotations.flannel\.alpha\.coreos\.com/backend-data}{"\n"}{end}'
+      register: verify_wg_keys
+      changed_when: false
+      run_once: true
+      tags: [wireguard]
+
+    - name: Check WireGuard
+      ansible.builtin.assert:
+        that:
+          - "'wireguard' in verify_wg_link.stdout"
+          - verify_wg_keys.stdout_lines | select('search', 'PublicKey') | unique | list | length == groups['k3s_servers'] | length
+        fail_msg: "{{ verify_wg_keys.stdout_lines }}"
+        quiet: true
+      tags: [wireguard]
