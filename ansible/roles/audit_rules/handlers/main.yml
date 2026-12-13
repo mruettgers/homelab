@@ -1,0 +1,5 @@
+---
+# Fails once -e 2 is active, a reboot loads the rules then
+- name: Load audit rules
+  ansible.builtin.command: augenrules --load
+  changed_when: true

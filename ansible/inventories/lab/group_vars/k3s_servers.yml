@@ -1,3 +1,15 @@
 ---
 # Read on the control node via the op CLI (account from OP_ACCOUNT)
 k3s_token: "{{ lookup('community.general.onepassword', 'Homelab k3s token', field='password', vault='Homelab') }}"
+
+audit_rules_extra_watches:
+  - path: /etc/rancher/k3s/
+    key: k3s
+  - path: /var/lib/rancher/k3s/server/psa.yaml
+    key: k3s
+  - path: /var/lib/rancher/k3s/server/audit.yaml
+    key: k3s
+
+# os_hardening sets ip_forward=0, pods need routing
+sysctl_overwrite:
+  net.ipv4.ip_forward: 1

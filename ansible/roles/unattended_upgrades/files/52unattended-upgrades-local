@@ -1,0 +1,9 @@
+// Managed by Ansible (role unattended_upgrades)
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+
+// Reboots are rolled out node by node (k3s: never two etcd members at once)
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

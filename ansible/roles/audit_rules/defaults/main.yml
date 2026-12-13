@@ -1,0 +1,28 @@
+---
+# Vendored from linux-audit/audit-userspace v4.0.2 (see README.md)
+audit_rules_files:
+  - 10-base-config.rules
+  - 11-loginuid.rules
+  - 30-stig.rules
+  - 43-module-load.rules
+
+# Paths that don't exist on the host are skipped
+audit_rules_watches:
+  - path: /etc/apparmor/
+    key: MAC-policy
+  - path: /etc/apparmor.d/
+    key: MAC-policy
+  - path: /etc/network/
+    key: system-locale
+  - path: /etc/netplan/
+    key: system-locale
+  - path: /etc/systemd/network/
+    key: system-locale
+  - path: /etc/ssh/sshd_config
+    key: sshd
+  - path: /etc/ssh/sshd_config.d/
+    key: sshd
+audit_rules_extra_watches: []
+
+# -e 2: rules can only change after a reboot
+audit_rules_immutable: false

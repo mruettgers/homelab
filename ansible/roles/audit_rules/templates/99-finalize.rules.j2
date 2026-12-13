@@ -1,0 +1,6 @@
+## {{ ansible_managed }}
+{% if audit_rules_immutable %}
+-e 2
+{% else %}
+## Not immutable (audit_rules_immutable: false)
+{% endif %}

@@ -3,3 +3,8 @@
 base_ca_certs:
   - ruettgers-ca.crt
   - homelab-ca.crt
+
+# devsec.hardening.ssh_hardening (defaults: no root login, keys only, VERBOSE logging)
+ssh_allow_groups: sudo
+# OpenBao SSH CA later
+ssh_trusted_user_ca_keys: []

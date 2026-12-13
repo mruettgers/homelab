@@ -1,0 +1,26 @@
+---
+# One host at a time: a bad sysctl or sshd setting must not hit all etcd members at once
+- name: Security baseline for all hosts
+  hosts: all
+  become: true
+  serial: 1
+  max_fail_percentage: 0
+  pre_tasks:
+    - name: Read group memberships
+      ansible.builtin.getent:
+        database: group
+
+    # devsec ssh_hardening writes a full sshd_config with AllowGroups
+    - name: Check the Ansible user stays allowed to log in
+      ansible.builtin.assert:
+        that: >-
+          ssh_allow_groups.split()
+          | map('extract', ansible_facts.getent_group)
+          | map(attribute=2) | map('split', ',') | flatten
+          | select('equalto', ansible_user) | list | length > 0
+        fail_msg: "{{ ansible_user }} is not in '{{ ssh_allow_groups }}', sshd would lock it out"
+  roles:
+    - devsec.hardening.os_hardening
+    - devsec.hardening.ssh_hardening
+    - audit_rules
+    - unattended_upgrades

@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: mruettgers
+  description: auditd rule set based on the upstream STIG rules
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

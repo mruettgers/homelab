@@ -1,0 +1,6 @@
+## {{ ansible_managed }}
+## Use of privileged commands: setuid/setgid binaries under /usr
+{% for path in audit_rules_privileged.stdout_lines | sort %}
+-a always,exit -F arch=b32 -F path={{ path }} -F perm=x -F auid>=1000 -F auid!=unset -F key=privileged
+-a always,exit -F arch=b64 -F path={{ path }} -F perm=x -F auid>=1000 -F auid!=unset -F key=privileged
+{% endfor %}

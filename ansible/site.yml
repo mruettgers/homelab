@@ -3,5 +3,8 @@
 - name: Base
   ansible.builtin.import_playbook: playbooks/base.yml
 
+- name: Hardening
+  ansible.builtin.import_playbook: playbooks/hardening.yml
+
 - name: K3s
   ansible.builtin.import_playbook: playbooks/k3s.yml

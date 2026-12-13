@@ -1,0 +1,6 @@
+## {{ ansible_managed }}
+{% for result in audit_rules_watch_stat.results if result.stat.exists %}
+{%   set field = 'dir' if result.stat.isdir else 'path' %}
+-a always,exit -F arch=b32 -F {{ field }}={{ result.item.path }} -F perm=wa -F key={{ result.item.key }}
+-a always,exit -F arch=b64 -F {{ field }}={{ result.item.path }} -F perm=wa -F key={{ result.item.key }}
+{% endfor %}

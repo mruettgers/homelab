@@ -1,0 +1,58 @@
+---
+# auditd itself is installed and configured by devsec.hardening.os_hardening
+- name: Install vendored rule files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/audit/rules.d/{{ item }}"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ audit_rules_files }}"
+  notify: Load audit rules
+
+# Only /usr: container image layers under /var/lib also contain setuid binaries
+- name: Find setuid and setgid binaries
+  ansible.builtin.command: find /usr -xdev -type f -perm /6000
+  register: audit_rules_privileged
+  changed_when: false
+  check_mode: false
+
+- name: Write privileged command rules
+  ansible.builtin.template:
+    src: 31-privileged.rules.j2
+    dest: /etc/audit/rules.d/31-privileged.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+
+- name: Check watch paths
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop: "{{ audit_rules_watches + audit_rules_extra_watches }}"
+  register: audit_rules_watch_stat
+
+- name: Write local rules
+  ansible.builtin.template:
+    src: 70-local.rules.j2
+    dest: /etc/audit/rules.d/70-local.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+
+- name: Write finalize rules
+  ansible.builtin.template:
+    src: 99-finalize.rules.j2
+    dest: /etc/audit/rules.d/99-finalize.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+
+# Package default, duplicates 10-base-config.rules
+- name: Remove default rules file
+  ansible.builtin.file:
+    path: /etc/audit/rules.d/audit.rules
+    state: absent
+  notify: Load audit rules
