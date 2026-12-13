@@ -4,9 +4,8 @@ resource "proxmox_virtual_environment_vm" "this" {
   vm_id     = var.vm_id
   tags      = sort(var.tags)
 
-  # No guest agent in the image yet
   agent {
-    enabled = false
+    enabled = true
   }
   stop_on_destroy = true
 
