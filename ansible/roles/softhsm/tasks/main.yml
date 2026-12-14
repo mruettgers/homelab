@@ -1,0 +1,42 @@
+---
+# No recommends: opensc would pull in pcscd, no smart card readers here
+- name: Install SoftHSM2 and pkcs11-tool
+  ansible.builtin.apt:
+    name:
+      - softhsm2
+      - opensc
+    install_recommends: false
+    state: present
+
+- name: Find PKCS#11 library
+  ansible.builtin.stat:
+    path: "{{ softhsm_lib }}"
+  register: softhsm_lib_stat
+
+- name: Check PKCS#11 library exists
+  ansible.builtin.assert:
+    that: softhsm_lib_stat.stat.exists
+    fail_msg: "{{ softhsm_lib }} not found, check the package file list"
+    quiet: true
+
+- name: Create token group
+  ansible.builtin.group:
+    name: "{{ softhsm_group }}"
+    system: true
+
+# Sticky bit: group members can't delete each other's tokens
+- name: Create token directory
+  ansible.builtin.file:
+    path: "{{ softhsm_token_dir }}"
+    state: directory
+    owner: root
+    group: "{{ softhsm_group }}"
+    mode: "1770"
+
+- name: Write SoftHSM2 config
+  ansible.builtin.template:
+    src: softhsm2.conf.j2
+    dest: "{{ softhsm_conf }}"
+    owner: root
+    group: root
+    mode: "0644"

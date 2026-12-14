@@ -1,0 +1,8 @@
+---
+softhsm_lib: /usr/lib/softhsm/libsofthsm2.so
+softhsm_conf: /etc/softhsm/softhsm2.conf
+softhsm_token_dir: /var/lib/softhsm/tokens
+# Members may create and open tokens; the service role adds its user
+softhsm_group: softhsm
+# ERROR, WARNING, INFO or DEBUG
+softhsm_log_level: INFO

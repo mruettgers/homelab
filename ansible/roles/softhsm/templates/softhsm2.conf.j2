@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+directories.tokendir = {{ softhsm_token_dir }}/
+objectstore.backend = file
+# Token files readable by their creator only
+objectstore.umask = 0077
+log.level = {{ softhsm_log_level }}
+slots.removable = false
+slots.mechanisms = ALL
+library.reset_on_fork = false

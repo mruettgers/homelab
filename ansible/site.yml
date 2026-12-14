@@ -8,3 +8,6 @@
 
 - name: K3s
   ansible.builtin.import_playbook: playbooks/k3s.yml
+
+- name: OpenBao
+  ansible.builtin.import_playbook: playbooks/openbao.yml

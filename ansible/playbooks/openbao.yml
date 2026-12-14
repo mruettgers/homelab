@@ -1,0 +1,6 @@
+---
+- name: OpenBao
+  hosts: vault
+  become: true
+  roles:
+    - softhsm
