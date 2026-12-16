@@ -19,10 +19,11 @@ locals {
   }
 
   vms = {
-    "k3s-01"   = { vm_id = 150, ip = "10.4.52.50", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
-    "k3s-02"   = { vm_id = 151, ip = "10.4.52.51", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
-    "k3s-03"   = { vm_id = 152, ip = "10.4.52.52", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
-    "vault-01" = { vm_id = 141, ip = "10.4.52.41", cores = 1, memory = 1024, disk_size = 10, tags = ["vault"] }
+    "k3s-01" = { vm_id = 150, ip = "10.4.52.50", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "k3s-02" = { vm_id = 151, ip = "10.4.52.51", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    "k3s-03" = { vm_id = 152, ip = "10.4.52.52", cores = 2, memory = 4096, disk_size = 30, tags = ["k3s"] }
+    # OpenBao PKCS#11 plugin binary needs x86-64-v3
+    "vault-01" = { vm_id = 141, ip = "10.4.52.41", cores = 1, memory = 1024, disk_size = 10, tags = ["vault"], cpu_type = "x86-64-v3" }
   }
 }
 
@@ -48,6 +49,7 @@ module "vm" {
   tags      = concat(["lab", "terraform"], each.value.tags)
 
   cores     = each.value.cores
+  cpu_type  = try(each.value.cpu_type, "x86-64-v2-AES")
   memory    = each.value.memory
   disk_size = each.value.disk_size
 
