@@ -1,6 +1,13 @@
 ---
+# Read on the control node via the op CLI (account from OP_ACCOUNT)
+openbao_hsm_pin: "{{ lookup('community.general.onepassword', 'Homelab SoftHSM openbao', field='password', vault='Homelab') }}"
+# HSM token, seal key and signed cert are in place
+openbao_start: true
+
 audit_rules_extra_watches:
   - path: /etc/softhsm/
     key: softhsm
   - path: /var/lib/softhsm/tokens/
     key: softhsm
+  - path: /etc/openbao/
+    key: openbao

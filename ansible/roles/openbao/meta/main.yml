@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: mruettgers
+  description: OpenBao with PKCS#11 auto-unseal against a local SoftHSM2 token
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

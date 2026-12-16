@@ -1,0 +1,35 @@
+---
+openbao_version: 2.7.3
+openbao_deb_checksum: sha256:0800c71469c1d7a5d5c9fb37ce0e441cad97d9fe122dab70391c8371e290b935
+
+openbao_pkcs11_plugin_version: 0.4.0
+openbao_pkcs11_plugin_release_url: "https://github.com/openbao/openbao-plugins/releases/download/kms-pkcs11-v{{ openbao_pkcs11_plugin_version }}"
+openbao_pkcs11_plugin_archive_checksum: sha256:b528c7c65ff7a0420ab6e6ac39b7a4ab189167cfeff7e9332c0f71bc142694ba
+openbao_pkcs11_plugin_binary: openbao-plugin-kms-pkcs11_linux_amd64_v1
+openbao_pkcs11_plugin_binary_sha256: c194ad7253ea909362f35e986da06d0a396c2c79aa67ac8e7599a62f195aae0c
+
+# Paths from the package (preinst, postinst, unit)
+openbao_user: openbao
+openbao_config_dir: /etc/openbao
+openbao_data_dir: /opt/openbao/data
+openbao_tls_dir: /opt/openbao/tls
+# Outside /opt/openbao: postinst may chown that to the service user
+openbao_plugin_dir: /usr/local/libexec/openbao
+openbao_log_dir: /var/log/openbao
+
+openbao_hostname: vault.homelab.home
+openbao_api_addr: "https://{{ openbao_hostname }}:8200"
+openbao_cluster_addr: "https://{{ ansible_host }}:8201"
+openbao_tls_min_version: tls13
+# Leaf + Homelab CA, signed from the CSR the role fetches to ansible/csr/
+openbao_tls_cert_src: "{{ inventory_dir }}/files/certs/{{ openbao_hostname }}.pem"
+
+openbao_hsm_lib: /usr/lib/softhsm/libsofthsm2.so
+openbao_hsm_group: softhsm
+openbao_hsm_token_label: openbao
+openbao_hsm_key_label: openbao-seal
+# Set from 1Password in group_vars
+openbao_hsm_pin: ""
+
+# True once HSM token, key, signed cert and the PIN item exist
+openbao_start: false

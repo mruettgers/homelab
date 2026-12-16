@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+{{ openbao_log_dir }}/audit.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+    postrotate
+        systemctl reload openbao > /dev/null 2>&1 || true
+    endscript
+}

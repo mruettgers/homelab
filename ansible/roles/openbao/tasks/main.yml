@@ -1,0 +1,140 @@
+---
+- name: Download OpenBao package
+  ansible.builtin.get_url:
+    url: "https://github.com/openbao/openbao/releases/download/v{{ openbao_version }}/openbao_{{ openbao_version }}_linux_amd64.deb"
+    dest: "/var/cache/apt/archives/openbao_{{ openbao_version }}_linux_amd64.deb"
+    checksum: "{{ openbao_deb_checksum }}"
+    mode: "0644"
+
+- name: Install OpenBao package
+  ansible.builtin.apt:
+    deb: "/var/cache/apt/archives/openbao_{{ openbao_version }}_linux_amd64.deb"
+
+- name: Allow OpenBao to open the HSM token
+  ansible.builtin.user:
+    name: "{{ openbao_user }}"
+    groups: "{{ openbao_hsm_group }}"
+    append: true
+  notify: Restart OpenBao
+
+- name: Download PKCS#11 KMS plugin
+  ansible.builtin.get_url:
+    url: "{{ openbao_pkcs11_plugin_release_url }}/{{ openbao_pkcs11_plugin_binary }}.tar.gz"
+    dest: "/var/cache/openbao-plugin-kms-pkcs11-{{ openbao_pkcs11_plugin_version }}.tar.gz"
+    checksum: "{{ openbao_pkcs11_plugin_archive_checksum }}"
+    mode: "0644"
+
+- name: Create plugin directory
+  ansible.builtin.file:
+    path: "{{ openbao_plugin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install PKCS#11 KMS plugin
+  ansible.builtin.unarchive:
+    src: "/var/cache/openbao-plugin-kms-pkcs11-{{ openbao_pkcs11_plugin_version }}.tar.gz"
+    dest: "{{ openbao_plugin_dir }}"
+    remote_src: true
+    include:
+      - "{{ openbao_pkcs11_plugin_binary }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart OpenBao
+
+# Same paths as the package: postinst skips its self-signed cert and chown when they exist
+- name: Create TLS key
+  community.crypto.openssl_privatekey:
+    path: "{{ openbao_tls_dir }}/tls.key"
+    type: ECC
+    curve: secp256r1
+    owner: "{{ openbao_user }}"
+    group: "{{ openbao_user }}"
+    mode: "0600"
+  notify: Restart OpenBao
+
+- name: Create CSR
+  community.crypto.openssl_csr:
+    path: "{{ openbao_tls_dir }}/tls.csr"
+    privatekey_path: "{{ openbao_tls_dir }}/tls.key"
+    common_name: "{{ openbao_hostname }}"
+    subject_alt_name:
+      - "DNS:{{ openbao_hostname }}"
+      - "IP:{{ ansible_host }}"
+    extended_key_usage:
+      - serverAuth
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Fetch CSR for signing
+  ansible.builtin.fetch:
+    src: "{{ openbao_tls_dir }}/tls.csr"
+    dest: "{{ playbook_dir }}/../csr/{{ openbao_hostname }}.csr"
+    flat: true
+  when: not ansible_check_mode
+
+- name: Restrict config directory
+  ansible.builtin.file:
+    path: "{{ openbao_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ openbao_user }}"
+    mode: "0750"
+
+- name: Write OpenBao config
+  ansible.builtin.template:
+    src: openbao.hcl.j2
+    dest: "{{ openbao_config_dir }}/openbao.hcl"
+    owner: root
+    group: "{{ openbao_user }}"
+    mode: "0640"
+  notify: Restart OpenBao
+
+- name: Create audit log directory
+  ansible.builtin.file:
+    path: "{{ openbao_log_dir }}"
+    state: directory
+    owner: "{{ openbao_user }}"
+    group: adm
+    mode: "0750"
+
+- name: Rotate audit log
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: /etc/logrotate.d/openbao
+    owner: root
+    group: root
+    mode: "0644"
+
+# Needs the manual steps first: HSM token and key, signed cert, PIN in 1Password
+- name: Install certificate
+  ansible.builtin.copy:
+    src: "{{ openbao_tls_cert_src }}"
+    dest: "{{ openbao_tls_dir }}/tls.crt"
+    owner: root
+    group: root
+    mode: "0644"
+  when: openbao_start
+  notify: Restart OpenBao
+
+# Read by systemd as root, passed to the service as environment
+- name: Write HSM PIN
+  ansible.builtin.template:
+    src: openbao.env.j2
+    dest: "{{ openbao_config_dir }}/openbao.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: openbao_start
+  notify: Restart OpenBao
+
+- name: Start OpenBao
+  ansible.builtin.systemd_service:
+    name: openbao
+    enabled: true
+    state: started
+  when: openbao_start

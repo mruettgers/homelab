@@ -16,3 +16,6 @@ ansible/collections/
 
 # ansible-lint cache (installs requirements.yml here)
 .ansible/
+
+# CSRs fetched for signing with the Homelab CA
+ansible/csr/
