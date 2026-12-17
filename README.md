@@ -39,6 +39,9 @@ flowchart TB
 - The lab has its own VLAN and firewall zone. It can reach the internet, but not the
   hypervisor or any other part of my network ([ADR 0002](docs/adr/0002-lab-network.md)).
 - Every VM has a static IP from Terraform and a name under `homelab.home`.
+- The rest of my home network (all zones, the router cascade, VPN) and the services the lab
+  will report to are described in
+  [home-infrastructure](https://github.com/mruettgers/home-infrastructure).
 
 Details: [architecture](docs/architecture.md).
 
@@ -142,7 +145,7 @@ repo.
 - [ ] Persistent storage for k3s workloads
 - [ ] Workload secrets from OpenBao via Kubernetes auth, no secrets in Git
 - [ ] Monitoring via the existing Grafana, VictoriaMetrics and VictoriaLogs in the services
-  network: metrics to VictoriaMetrics, logs to VictoriaLogs, dashboards and alerting in Grafana;
+  network ([home-infrastructure](https://github.com/mruettgers/home-infrastructure/blob/main/docs/services.md#monitoring)): metrics to VictoriaMetrics, logs to VictoriaLogs, dashboards and alerting in Grafana;
   needs a narrow firewall rule from the lab zone to the services network
 - [ ] OpenBao PKI intermediate and cert-manager in k3s
 - [ ] k3s secrets encryption via KMS v2 and OpenBao Transit

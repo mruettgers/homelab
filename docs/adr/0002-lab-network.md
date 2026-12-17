@@ -7,7 +7,8 @@
 
 The lab runs things I build, break on purpose (break & fix incidents) and expose to the
 internet for downloads. My home network already has zones per purpose (home, IoT, services,
-management, …) on an OpenWrt router.
+management, …) on an OpenWrt router
+([home-infrastructure](https://github.com/mruettgers/home-infrastructure/blob/main/docs/network.md#zones)).
 
 Until 2026-12-12 the Proxmox host sat untagged in the IoT VLAN, so the hypervisor's management
 interface shared a network with the devices I trust least.

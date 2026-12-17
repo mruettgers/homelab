@@ -1,15 +1,21 @@
 # Architecture
 
-Current state of the lab. Decisions and their reasons are in [docs/adr](adr/).
+Current state of the lab. Decisions and their reasons are in [docs/adr](adr/). The home
+network around it (all zones, switches, the router cascade, VPN) is described in
+[home-infrastructure](https://github.com/mruettgers/home-infrastructure/blob/main/docs/network.md).
 
 ## Overview
 
 ```
                         Internet
                            │
+                 router-e1 (OpenWrt, upstream site, first NAT)
+                           │ transit VLAN 132 (through the core switch)
                  net-router-01 (OpenWrt)
                  routing, firewall zones, dnsmasq (DHCP + DNS)
-                           │ trunk (VLAN 1 untagged, others tagged)
+                           │ trunk (all VLANs tagged)
+                 net-switch-01 (UniFi Switch 24, core)
+                           │ VLAN 1 untagged, others tagged (incl. 36, 52)
                  net-ap-05 (OpenWrt, DSA bridge VLAN filtering)
                            │ lan2: VLAN 1 untagged, 36 + 52 tagged
         ┌──────────────────┴───────────────────────────┐
