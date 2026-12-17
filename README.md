@@ -137,7 +137,13 @@ repo.
 ## Roadmap
 
 - [ ] RustFS as an S3 backend for the Terraform state
+- [ ] Flux for platform components, set up by hand (no bootstrap, no image automation); a
+  separate namespace stays kubectl-only. Order below: storage, secrets, monitoring
+- [ ] Persistent storage for k3s workloads
+- [ ] Workload secrets from OpenBao via Kubernetes auth, no secrets in Git
+- [ ] Monitoring via the existing Grafana, VictoriaMetrics and VictoriaLogs in the services
+  network: metrics to VictoriaMetrics, logs to VictoriaLogs, dashboards and alerting in Grafana;
+  needs a narrow firewall rule from the lab zone to the services network
 - [ ] OpenBao PKI intermediate and cert-manager in k3s
 - [ ] k3s secrets encryption via KMS v2 and OpenBao Transit
-- [ ] OpenWrt router and AP configuration as code
 - [ ] Break & fix exercises with postmortems in `docs/postmortems/`

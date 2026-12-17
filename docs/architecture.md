@@ -88,5 +88,5 @@ Test after every network change, from a lab VM: `ping 10.4.1.101` and
 
 ## Not as code yet
 
-- Router and AP configuration (uci by hand, logged). Planned: Ansible role for OpenWrt.
+- Router and AP configuration (uci by hand, logged).
 - DNS records on the router.
